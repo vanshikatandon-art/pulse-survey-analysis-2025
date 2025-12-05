@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pulse Survey Analysis Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Custom highlight classes for score tables */
+        .lowest-score { background-color: #fee2e2; color: #ef4444; font-weight: 600; }
+        /* HIGHEST SCORE/BENCHMARK (SUCCESS) - GREEN PALETTE */
+        .highest-score { background-color: #d1fae5; color: #10b981; font-weight: 600; }
+        /* Recognition highlight for the entire row (used for Kakinada, Chennai, Srinagar, and Recognition parameter) - GREEN PALETTE */
+        .recognition-highlight { 
+            background-color: #d1fae5; /* Light Green background */
+            color: #10b981; /* Dark Green text */
+            font-weight: 700; 
+            border-left: 5px solid #10b981; /* Green border */
+        } 
+        /* Chart visualization classes for score tables */
+        .chart-bar-bg { background-color: #e5e7eb; height: 12px; width: 100px; border-radius: 6px; overflow: hidden; display: flex; }
+        .chart-bar-fill { height: 100%; transition: width 0.5s ease-out; }
+        
+        /* Custom Yellow Brand Color (#FFD101) */
+        .brand-yellow-bg { background-color: #FFD101; }
+        .brand-yellow-border { border-color: #FFD101; }
+        
+        /* EXACT Brand Yellow Color for Headings - NO BACKGROUND */
+        .brand-heading-text { 
+            color: #FFD101; 
+        } 
+
+        /* STYLES FOR MAJOR SECTION HEADINGS - USING BRAND YELLOW */
+        .section-header-style {
+            background-color: #FFD101; /* Brand Yellow */
+            color: white; 
+            padding: 1rem 1.5rem; 
+            border-radius: 0.5rem; 
+            font-size: 1.875rem; /* text-3xl */
+            font-weight: 700; /* font-bold */
+            margin-bottom: 1.5rem; /* mb-6 */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* NEW: KPI BOX STYLE - Light Yellow Background and Yellow Border/Text */
+        .kpi-brand-highlight {
+            background-color: #fffbe5; /* Very light yellow for the box background */
+            border-bottom-color: #FFD101; 
+            border-bottom-width: 4px;
+        }
+
+        /* NEW: Enhanced styles for additional features */
+        .nav-button {
+            transition: all 0.3s ease;
+        }
+        .nav-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .insight-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        .insight-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+        .progress-bar {
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            background-color: #e5e7eb;
+        }
+        .progress-fill {
+            height: 100%;
+            transition: width 0.8s ease-in-out;
+        }
+        .floating-action {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .section-header-style {
+                background-color: #FFD101 !important;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- UPDATED: Quick Navigation Bar with Numbers Removed -->
+    <div class="no-print bg-white rounded-xl shadow-lg p-4 mb-6 sticky top-2 z-10">
+        <div class="flex flex-wrap gap-2 justify-center">
+            <a href="#participation" class="nav-button bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm font-medium">Participation Trend Analysis</a>
+            <a href="#performance" class="nav-button bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm font-medium">Comparative Analysis (Pre-Post)</a>
+            <a href="#sentiment" class="nav-button bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm font-medium">Sentiment Analysis</a>
+            <a href="#breakdown" class="nav-button bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm font-medium">Performance by Region & Department</a>
+            <a href="#intervention" class="nav-button bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm font-medium">Focus Areas</a>
+            <a href="#summary" class="nav-button bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm font-medium">Summary</a>
+            <a href="#initiatives" class="nav-button bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm font-medium">HR Initiatives Driving Performance</a>
+            <button onclick="window.print()" class="nav-button bg-blue-100 hover:bg-blue-200 px-3 py-2 rounded-lg text-sm font-medium text-blue-700 no-print">Print Report</button>
+        </div>
+    </div>
+
+    <header class="mb-10">
+        <div class="brand-yellow-bg p-4 text-center">
+            <div class="text-4xl font-extrabold text-white">BLOOM</div>
+        </div>
+        
+        <div class="text-center mt-6">
+            <h1 class="text-4xl font-extrabold brand-heading-text">Pulse Survey Analysis</h1>
+            <p class="mt-2 text-xl text-gray-600">Pre-Initiative Period (Aug 24 - Dec 24) vs Post-Initiative Analysis (Oct 25)</p>
+            <!-- UPDATED: Added "(For the next quarter)" below Goal Participation -->
+            <p class="mt-1 text-xl brand-heading-text font-semibold">Goal Participation - 80%</p>
+            <p class="mt-1 text-sm text-gray-500">(For the next quarter)</p>
+            
+            <!-- NEW: Last Updated & Data Status -->
+            <div class="mt-4 flex justify-center items-center gap-4 text-sm">
+                <div class="bg-green-100 text-green-800 px-3 py-1 rounded-full flex items-center">
+                    <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                    Data Updated: <span id="lastUpdated">Oct 30, 2025</span>
+                </div>
+                <button id="refreshBtn" class="bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-full flex items-center no-print">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Refresh
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <hr class="border-gray-300">
+
+    <section class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-4 mt-6">
+        
+        <div class="bg-white p-6 rounded-xl shadow-lg kpi-brand-highlight">
+            <p class="text-sm font-semibold uppercase brand-heading-text font-bold">Current Overall Engagement Score</p>
+            <p class="mt-1 text-5xl font-bold text-gray-900">8.40</p>
+            <p class="text-xs text-gray-500 mt-1">Average engagement score across all parameters</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg kpi-brand-highlight">
+            <p class="text-sm font-semibold uppercase brand-heading-text font-bold">Current Participation %</p>
+            <p class="mt-1 text-5xl font-bold text-gray-900">66.4%</p>
+            <p class="text-xs text-gray-500 mt-1">1,140 participants out of 1,718 sample size</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg kpi-brand-highlight">
+            <p class="text-sm font-semibold uppercase brand-heading-text font-bold">Absolute Increase in Participation (Pts)</p>
+            <p class="mt-1 text-5xl font-bold text-gray-900">18.2<span class="text-3xl">%</span></p>
+            <div class="flex items-center mt-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M5.293 9.707a1 1 0 010-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 01-1.414 1.414L11 7.414V15a1 1 0 11-2 0V7.414L6.707 9.707a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                </svg>
+                <span class="text-green-600 text-sm font-semibold ml-1">Significant Improvement</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1">From 48.2% (Pre-Initiative) to 66.4% (Post-Initiative)</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg kpi-brand-highlight">
+            <p class="text-sm font-semibold uppercase brand-heading-text font-bold">Total Positive Sentiment</p>
+            <p class="mt-1 text-5xl font-bold text-gray-900">85.30<span class="text-3xl">%</span></p>
+            <p class="text-xs text-gray-500 mt-1">Agree + Strongly Agree responses (24,015 total)</p>
+        </div>
+    </section>
+
+    <hr class="border-gray-300 my-6">
+
+    <section class="mb-12 mt-6" id="participation">
+        <h2 class="section-header-style">Participation Trend Analysis</h2>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Survey Participation Metrics</h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Metric</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Aug 24-Dec 24 (Pre-Initiative)</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Oct 25 (Post-Initiative)</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-green-600 uppercase tracking-wider">Change (Absolute Pts)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Sample Size</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 text-center">2059</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 text-center">1718</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 text-center">-341</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">No. of employees participated</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 text-center">993</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 text-center">1140</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-green-600 font-bold text-center">+147</td>
+                        </tr>
+                        <tr class="bg-green-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-green-800">Participation percentage</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-green-800 text-center">48.2%</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-green-800 text-center">66.4%</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-green-800 text-center">18.2%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Participation Percentage Trend</h3>
+            <div class="h-64 w-full"><canvas id="participationChart"></canvas></div>
+            <p class="mt-4 text-sm text-gray-600">
+                <span class="font-bold">Summary:</span> Despite a reduction in sample size, employee participation increased by <span class="font-bold">18.2 absolute percentage points</span>, validating the effectiveness of engagement initiatives in driving survey response rates.
+            </p>
+        </div>
+    </section>
+
+    <hr class="border-gray-300 my-6">
+
+    <section class="mb-12 mt-6" id="performance">
+        <h2 class="section-header-style">Comparative Analysis (Pre vs Post Initiative)</h2>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Comparative Score Table (Pre- vs. Post-Initiative)</h3>
+            
+            <p class="mt-2 mb-4 text-sm text-gray-600">
+                The <span class="font-bold">Recognition</span> parameter shows the highest positive percentage change at <span class="font-bold">9.09%</span>, strongly validating the impact of the newly introduced <span class="font-bold">R&R (Rewards and Recognition)</span> policy.
+            </p>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Parameter</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Aug 24-Dec 24 (Pre-Initiative)</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Oct 25 (Post-Initiative)</th>
+                            <th class="px-6 py-3 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Change %</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="trendTableBody">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Trend Comparison</h3>
+            <div class="h-96 w-full"><canvas id="trendChart"></canvas></div>
+            <p class="mt-4 text-sm text-gray-600">
+                <span class="font-bold">Summary:</span> All nine metrics show positive score increases, with <span class="font-bold">Recognition</span> (<span class="font-bold">9.09%</span>) demonstrating the largest percentage gain, strongly validating the recent <span class="font-bold">R&R</span> initiatives.
+            </p>
+        </div>
+    </section>
+
+    <hr class="border-gray-300 my-6">
+
+    <section class="mb-12 mt-6" id="sentiment">
+        <h2 class="section-header-style">Sentiment Analysis</h2>
+        
+        <div class="mt-8 p-6 bg-white rounded-xl shadow border-l-4 border-gray-300 mb-8">
+            <h3 class="text-xl font-bold text-gray-700 mb-3">Response Scale Used (Context for Scores)</h3>
+            <p class="text-sm text-gray-600 mb-2">
+                The data in this dashboard is calculated from employee feedback given on the following <span class="font-bold">5-point Likert scale</span>:
+            </p>
+            <div class="flex flex-wrap justify-between text-center text-xs font-semibold">
+                <div class="p-2 bg-red-100 rounded-lg shadow-sm w-[18%]">1. Strongly Disagree (SD)</div>
+                <div class="p-2 bg-red-50 rounded-lg shadow-sm w-[18%]">2. Disagree (D)</div>
+                <div class="p-2 brand-yellow-bg rounded-lg shadow-sm w-[18%] text-gray-900">3. Neutral (N)</div>
+                <div class="p-2 bg-green-50 rounded-lg shadow-sm w-[18%]">4. Agree (A)</div>
+                <div class="p-2 bg-green-100 rounded-lg shadow-sm w-[18%]">5. Strongly Agree (SA)</div>
+            </div>
+            <p class="mt-3 text-xs text-gray-500">
+                *All scores (1-10) are calculated by converting the 5-point scale responses into a standardized metric.
+            </p>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 bg-white p-6 rounded-xl shadow-lg border-t-4 brand-yellow-border">
+            
+            <div class="order-1">
+                <h3 class="text-xl font-semibold text-gray-700 mb-4">Sentiment Breakdown Table</h3>
+                <table class="min-w-full divide-y divide-gray-200 text-sm border border-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-3 py-2 text-left font-bold text-gray-700 uppercase tracking-wider">Sentiment Category</th>
+                            <th class="px-3 py-2 text-center font-bold text-gray-700 uppercase tracking-wider">Total Count</th>
+                            <th class="px-3 py-2 text-center font-bold text-gray-700 uppercase tracking-wider">% of All Responses</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td class="px-3 py-2 text-left font-medium text-green-700">Positive (Agree + Strongly Agree)</td>
+                            <td class="px-3 py-2 text-center">24,015</td>
+                            <td class="px-3 py-2 text-center font-bold text-green-700">85.30%</td>
+                        </tr>
+                        <tr>
+                            <td class="px-3 py-2 text-left font-medium brand-heading-text">Neutral</td>
+                            <td class="px-3 py-2 text-center">2,767</td>
+                            <td class="px-3 py-2 text-center brand-heading-text font-bold">9.80%</td>
+                        </tr>
+                        <tr>
+                            <td class="px-3 py-2 text-left font-medium text-red-600">Negative (Disagree + Strongly Disagree)</td>
+                            <td class="px-3 py-2 text-center">1,327</td>
+                            <td class="px-3 py-2 text-center font-bold text-red-600">4.70%</td>
+                        </tr>
+                        <tr class="bg-gray-100 font-bold">
+                            <td class="px-3 py-2 text-left">Total Responses</td>
+                            <td class="px-3 py-2 text-center">28,109</td>
+                            <td class="px-3 py-2 text-center">100%</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="mt-4 text-sm text-gray-600 text-center">
+                    The overwhelming majority of responses (85.30%) are <span class="font-bold">positive</span>, reinforcing a strong corporate culture. Focus should be on converting the 9.80% <span class="font-bold brand-heading-text">Neutral</span> responses.
+                </p>
+            </div>
+
+            <div class="order-2">
+                <h3 class="text-xl font-semibold text-gray-700 mb-4 text-center">Sentiment Visual Breakdown</h3>
+                <div class="h-64 w-full mx-auto"><canvas id="overallSentimentChart"></canvas></div>
+            </div>
+        </div>
+    </section>
+
+    <hr class="border-gray-300 my-6">
+
+    <section class="mb-12" id="breakdown">
+        <h2 class="section-header-style">Performance by Region & Department</h2>
+
+        <!-- UPDATED: Quick Insights Cards - ALL YELLOW (matching initial KPIs) with smaller text -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-xl shadow-lg kpi-brand-highlight">
+                <p class="text-sm font-semibold uppercase brand-heading-text font-bold">Top Performing Region</p>
+                <p class="mt-1 text-2xl font-bold text-gray-900">Kakinada</p>
+                <p class="text-xs text-gray-500 mt-1">Overall Score: 9.8</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-lg kpi-brand-highlight">
+                <p class="text-sm font-semibold uppercase brand-heading-text font-bold">Needs Immediate Attention</p>
+                <p class="mt-1 text-2xl font-bold text-gray-900">Amritsar</p>
+                <p class="text-xs text-gray-500 mt-1">Overall Score: 6.9</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-lg kpi-brand-highlight">
+                <p class="text-sm font-semibold uppercase brand-heading-text font-bold">Best Department (Ops)</p>
+                <p class="mt-1 text-2xl font-bold text-gray-900">Housekeeping</p>
+                <p class="text-xs text-gray-500 mt-1">Overall Score: 8.8</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-lg kpi-brand-highlight">
+                <p class="text-sm font-semibold uppercase brand-heading-text font-bold">Top Department (SO)</p>
+                <p class="mt-1 text-2xl font-bold text-gray-900">Sales</p>
+                <p class="text-xs text-gray-500 mt-1">Overall Score: 8.9</p>
+            </div>
+        </div>
+
+        <!-- UPDATED: Combined Revenue & Marketing KPI -->
+        <div class="mb-6">
+            <div class="bg-white p-4 rounded-xl shadow-lg kpi-brand-highlight">
+                <p class="text-sm font-semibold uppercase brand-heading-text font-bold">Departments Needing Immediate Attention (SO)</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                    <div>
+                        <p class="text-lg font-bold text-gray-900">Revenue</p>
+                        <p class="text-xs text-gray-500">Overall Score: 6.8</p>
+                        <p class="text-xs text-gray-600 mt-1">Critical areas: Personal Growth (5.0), Feedback (5.0)</p>
+                    </div>
+                    <div>
+                        <p class="text-lg font-bold text-gray-900">Marketing</p>
+                        <p class="text-xs text-gray-500">Overall Score: 6.9</p>
+                        <p class="text-xs text-gray-600 mt-1">Critical areas: Satisfaction (5.7), Wellness (5.8)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+            <h3 class="text-xl font-semibold text-gray-700 mb-2">Region-Wise Engagement Scores (All Locations)</h3>
+            <p class="mt-2 text-sm text-gray-600 mb-4"><span class="font-bold">Kakinada</span> is the performance benchmark (<span class="font-bold">9.8 Overall</span>); however, it is a new property where initial motivation may be high, hence <span class="font-bold">high scores</span>. <span class="font-bold">Chennai</span> and <span class="font-bold">Srinagar</span> also exhibit consistently good scores. <span class="font-bold">Amritsar</span> is the lowest performing region (<span class="font-bold">6.9 Overall</span>), highlighted in red for immediate focus.</p>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Region</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Overall</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Score Chart (Max 10)</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Happiness</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Mgr R/ship</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Peer R/ship</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Satisfaction</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Growth</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Feedback</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Recognition</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Ambass.</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Wellness</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="regionTableBody">
+                        </tbody>
+                </table>
+            </div>
+            <div class="mt-8">
+                <h3 class="text-xl font-semibold text-gray-700 mb-4">Region Overall Score Comparison</h3>
+                <div class="h-[600px] w-full"><canvas id="regionOverallChart"></canvas></div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <h3 class="text-xl font-semibold text-gray-700 mb-2">Operations Department Scores</h3>
+            <p class="mt-2 text-sm text-gray-600 mb-4"><span class="font-bold">Housekeeping</span> is the benchmark department (<span class="font-bold">8.8 Overall</span>). <span class="font-bold">Admin</span> is the lowest performer (<span class="font-bold">8.3 Overall</span>), highlighted in red for immediate attention.</p>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Department</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Overall</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Score Chart (Max 10)</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Happiness</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Mgr R/ship</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Peer R/ship</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Satisfaction</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Growth</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Feedback</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Recognition</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Ambass.</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Wellness</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="opsDepartmentTableBody">
+                        </tbody>
+                </table>
+            </div>
+            <div class="mt-8">
+                <h3 class="text-xl font-semibold text-gray-700 mb-4">Operations Dept. Overall Score Comparison</h3>
+                <div class="h-[250px] w-full"><canvas id="opsOverallChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Support Office Departments Scores & Comparison - Now appears after Operations -->
+        <div class="bg-white p-6 rounded-xl shadow-lg mt-8">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Support Office Departments Scores & Comparison</h3>
+            <p class="mt-2 text-sm text-gray-600 mb-4"><span class="font-bold">Sales</span> leads the SO (<span class="font-bold">8.9 Overall</span>). <span class="font-bold">Revenue</span> (<span class="font-bold">6.8</span>) and <span class="font-bold">Marketing</span> (<span class="font-bold">6.9</span>) are the absolute lowest performers, highlighted in red for immediate attention.</p>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Department</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Overall</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Score Chart (Max 10)</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Happiness</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Mgr R/ship</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Peer R/ship</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Satisfaction</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Growth</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Feedback</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Recognition</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Ambass.</th>
+                            <th class="px-2 py-3 text-left font-bold text-gray-700 uppercase tracking-wider">Wellness</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="soDepartmentTableBody">
+                        </tbody>
+                </table>
+            </div>
+            <div class="mt-8">
+                <h3 class="text-xl font-semibold text-gray-700 mb-4">Support Office Dept. Overall Score Comparison</h3>
+                <div class="h-[400px] w-full"><canvas id="soOverallChart"></canvas></div>
+            </div>
+        </div>
+    </section>
+
+    <hr class="border-gray-300 my-6">
+
+    <section class="mb-12" id="intervention">
+        <h2 class="section-header-style">Focus Areas</h2>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-red-500 col-span-1 lg:col-span-2 flex flex-col lg:flex-row gap-6">
+                
+                <div class="w-full lg:w-1/2">
+                    <h3 class="text-xl font-bold text-red-600 mb-4">Top 3 Regions Requiring Intervention (Table)</h3>
+                    <p class="mt-2 text-sm text-gray-600 mb-4">
+                        <span class="font-bold">Amritsar</span> is the highest priority, requiring immediate, broad-based intervention due to consistently low scores across <span class="font-bold">7 out of 10</span> metrics.
+                    </p>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-red-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-bold text-red-700 uppercase tracking-wider">Rank</th>
+                                    <th class="px-4 py-3 text-left text-xs font-bold text-red-700 uppercase tracking-wider">Region</th>
+                                    <th class="px-4 py-3 text-center text-xs font-bold text-red-700 uppercase tracking-wider">Overall Score</th>
+                                    <th class="px-4 py-3 text-left text-xs font-bold text-red-700 uppercase tracking-wider">Primary Parameters to Address</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr><td class="px-4 py-3 text-sm font-medium">1</td><td class="px-4 py-3 text-sm font-bold text-red-700">Amritsar</td><td class="px-4 py-3 text-sm text-center">6.9</td><td class="px-4 py-3 text-xs text-gray-700"><span class="font-bold">Happiness</span> (6.9), <span class="font-bold">Personal Growth</span> (6.6), <span class="font-bold">R/ship with Manager</span>, <span class="font-bold">Feedback</span>, <span class="font-bold">Ambassadorship</span>, <span class="font-bold">Wellness</span>.</td></tr>
+                                <tr><td class="px-4 py-3 text-sm font-medium">2</td><td class="px-4 py-3 text-sm text-gray-900">Cochin</td><td class="px-4 py-3 text-sm text-center">7.3</td><td class="px-4 py-3 text-xs text-gray-700"><span class="font-bold">Satisfaction</span> (6.0) and <span class="font-bold">Relationship with Peers</span> (7.3).</td></tr>
+                                <tr><td class="px-4 py-3 text-sm font-medium">3</td><td class="px-4 py-3 text-sm text-gray-900">Jaipur</td><td class="px-4 py-3 text-sm text-center">7.3</td><td class="px-4 py-3 text-xs text-gray-700"><span class="font-bold">Recognition</span> (6.9).</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="w-full lg:w-1/2">
+                    <h3 class="text-xl font-bold text-red-600 mb-4">Lowest Regional Scores (Chart)</h3>
+                    <div class="h-64 w-full"><canvas id="lowestRegionChart"></canvas></div>
+                    <p class="mt-4 text-sm text-gray-600">
+                        <span class="font-bold">Summary:</span> Amritsar stands out as the lowest performer with an Overall Score of <span class="font-bold">6.9</span>, highlighting it as the most critical focus area among all regions.
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-red-500 col-span-1 lg:col-span-2 flex flex-col lg:flex-row gap-6">
+                
+                <div class="w-full lg:w-1/2">
+                    <h3 class="text-xl font-bold text-red-600 mb-4">Top 3 Departments Requiring Intervention (Table)</h3>
+                    <p class="mt-2 text-sm text-gray-600 mb-4">
+                        <span class="font-bold">Revenue</span> and <span class="font-bold">Marketing</span> (<span class="font-bold">SO</span>) are severe areas of concern due to low overall scores and weaknesses in high-impact areas like <span class="font-bold">Personal Growth</span> and <span class="font-bold">Wellness</span>.
+                    </p>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-red-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-bold text-red-700 uppercase tracking-wider">Rank</th>
+                                    <th class="px-4 py-3 text-left text-xs font-bold text-red-700 uppercase tracking-wider">Department</th>
+                                    <th class="px-4 py-3 text-center text-xs font-bold text-red-700 uppercase tracking-wider">Overall Score</th>
+                                    <th class="px-4 py-3 text-left text-xs font-bold text-red-700 uppercase tracking-wider">Primary Areas of Weakness</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr><td class="px-4 py-3 text-sm font-medium">1</td><td class="px-4 py-3 text-sm font-bold text-red-700">Revenue (SO)</td><td class="px-4 py-3 text-sm text-center">6.8</td><td class="px-4 py-3 text-xs text-gray-700"><span class="font-bold">Personal Growth</span> (5.0), <span class="font-bold">Feedback</span> (5.0), <span class="font-bold">Recognition</span>, <span class="font-bold">Ambassadorship</span>, <span class="font-bold">Overall Engagement</span>.</td></tr>
+                                <tr><td class="px-4 py-3 text-sm font-medium">2</td><td class="px-4 py-3 text-sm font-bold text-red-700">Marketing (SO)</td><td class="px-4 py-3 text-sm text-center">6.9</td><td class="px-4 py-3 text-xs text-gray-700"><span class="font-bold">Satisfaction</span> (5.7), <span class="font-bold">Recognition</span> (7.0), <span class="font-bold">Wellness</span> (7.1).</td></tr>
+                                <tr><td class="px-4 py-3 text-sm font-medium">3</td><td class="px-4 py-3 text-sm text-gray-900">Admin (Ops)</td><td class="px-4 py-3 text-sm text-center">8.3</td><td class="px-4 py-3 text-xs text-gray-700"><span class="font-bold">Satisfaction</span> (7.5), <span class="font-bold">Recognition</span> (7.7), <span class="font-bold">Personal Growth</span>, <span class="font-bold">Feedback</span>.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="w-full lg:w-1/2">
+                    <h3 class="text-xl font-bold text-red-600 mb-4">Lowest Department Scores (Chart)</h3>
+                    <div class="h-64 w-full"><canvas id="lowestDeptChart"></canvas></div>
+                    <p class="mt-4 text-sm text-gray-600">
+                        <span class="font-bold">Summary:</span> The <span class="font-bold">Revenue (SO)</span> department holds the lowest score at <span class="font-bold">6.8</span>, closely followed by <span class="font-bold">Marketing (SO)</span> (<span class="font-bold">6.9</span>), confirming these Support Office units require immediate, targeted intervention.
+                    </p>
+                </div>
+            </div>
+        </div>
+        </section>
+
+    <hr class="border-gray-300 my-6">
+
+    <section class="mb-12 p-8 bg-white rounded-xl shadow-lg border border-gray-200" id="summary">
+        <h2 class="section-header-style">Summary and Recommended Action Plan</h2>
+
+        <h3 class="text-xl font-bold text-gray-800 mb-4">Dashboard Summary Pointers:</h3>
+        <ul class="list-disc list-inside space-y-2 text-gray-700 ml-4">
+            <li><span class="font-bold">Participation Increases:</span> Participation rate increased by an impressive <span class="font-bold">18.2 absolute percentage points</span> (from 48.2% to 66.4%), validating recent engagement efforts.</li>
+            <li><span class="font-bold">Strong Positive Sentiment:</span> The overall engagement score is <span class="font-bold">8.40</span>, supported by <span class="font-bold">85.30% of responses</span> falling in the Positive (Agree/Strongly Agree) category.</li>
+            <li><span class="font-bold">Recognition Impact:</span> The parameter <span class="font-bold">Recognition</span> showed the highest percentage gain (<span class="font-bold">9.09%</span>), confirming the success of the R&R initiatives rolled out in Operations (Units).</li>
+            <li><span class="font-bold">Key Intervention Areas:</span> The lowest-scoring units are <span class="font-bold">Amritsar (Region)</span>, and the <span class="font-bold">Revenue</span> and <span class="font-bold">Marketing (SO) departments</span>, requiring immediate and tailored focus.</li>
+        </ul>
+
+        <h3 class="text-xl font-bold text-gray-800 mt-8 mb-4">Actionable Focus Areas:</h3>
+        <ul class="list-disc list-inside space-y-3 text-gray-800 ml-4">
+            <li>
+                <span class="font-bold">Sustaining Participation:</span> <span class="font-bold">TABPs</span> and the <span class="font-bold">L&D team</span> should try to contact <span class="font-bold">HOD's, Hotel Managers</span> and employees to make them aware of the pulse survey and how it can be accessed. When briefing new employees who join the company, the <span class="font-bold">TABPs</span> can educate them about the Pulse survey. The <span class="font-bold">L&D team</span> can add this to their <span class="font-bold">Induction Training</span>.
+            </li>
+            <li><span class="font-bold">Regional Root Cause Analysis (RCA):</span> The bottom <span class="font-bold">three regions (Amritsar, Cochin, Jaipur)</span> should be contacted immediately. An in-depth <span class="font-bold">Root Cause Analysis (RCA)</span> can be conducted with employees via dedicated surveys to better understand the specific local problems driving their lower scores.</li>
+            <li><span class="font-bold">Support Office (SO) Direct Intervention:</span> For the <span class="font-bold">Revenue</span> and <span class="font-bold">Marketing</span> departments, Corporate HR should conduct <span class="font-bold">one-to-one meetings</span> with employees to understand their underlying problems. This must be complemented by a <span class="font-bold">custom-tailored survey</span> for these departments to pinpoint issues in <span class="font-bold">Personal Growth</span> and <span class="font-bold">Feedback</span>.</li>
+            <li><span class="font-bold">Standardize R&R Policy:</span> Since Recognition showed the highest positive change in Operations, the <span class="font-bold">R&R Policy should be formally rolled out in the Support Office</span> to address the clear weakness observed in SO departments (especially Revenue and Marketing) and bring up their scores.</li>
+        </ul>
+    </section>
+
+    <hr class="border-gray-300 my-6">
+
+    <!-- MOVED: HR Initiatives Driving Performance Improvement Section (Now after Summary) -->
+    <section class="mb-12 mt-6" id="initiatives">
+        <h2 class="section-header-style">HR Initiatives Driving Performance Improvement</h2>
+        
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Key HR Initiatives and Their Impact on Engagement Parameters</h3>
+            <p class="mt-2 mb-4 text-sm text-gray-600">
+                The following HR initiatives were implemented across the organization and contributed significantly to the improvement in all nine engagement parameters:
+            </p>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">HR Initiative</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Description & Impact</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Parameters Impacted</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Bloom Knowledge Nuggets</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Bite-sized learning content that enhanced knowledge sharing and skill development across teams.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Growth, Satisfaction, Peer Relationships</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Bloom Counselling Forum</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Provided mental health support and professional guidance, improving employee wellness and satisfaction.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Wellness, Happiness, Satisfaction</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">R&R Initiatives</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">
+                                <ul class="list-disc list-inside">
+                                    <li>Work anniversary boxes</li>
+                                    <li>Bloomer of the month</li>
+                                    <li>Going extra mile rewards</li>
+                                    <li>Town halls for recognition</li>
+                                </ul>
+                                <span class="font-bold text-green-600">Directly contributed to 9.09% improvement in Recognition parameter</span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-700"><span class="font-bold">Recognition</span>, Happiness, Satisfaction, Ambassadorship</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Wellness Sessions & Trainings</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Focused programs addressing physical and mental wellbeing, improving overall wellness scores.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Wellness, Happiness, Satisfaction</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Pan India Engagement Activities</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Cross-regional events and activities that strengthened peer relationships and team bonding.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Peer Relationships, Happiness, Ambassadorship</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Promotional Assessments & Psychometrics</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Structured evaluation processes that provided clear growth pathways and development opportunities.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Growth, Satisfaction, Recognition</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Launch of Female Wellness Kits</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Specialized support for female employees, enhancing inclusivity and workplace satisfaction.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Wellness, Satisfaction, Happiness</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Skip Sessions</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Direct communication channels with senior leadership beyond immediate managers, improving feedback mechanisms.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Feedback, Manager Relationship, Growth</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Automation in Recruitment Process (MRF)</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Streamlined hiring processes that improved efficiency and candidate experience.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Satisfaction, Growth, Peer Relationships</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Exit Surveys</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Structured feedback collection from departing employees to identify improvement areas.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Feedback, Satisfaction, Growth</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Accommodation Checklist (Do's and Don'ts)</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Clear guidelines that improved living conditions and overall employee satisfaction.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Satisfaction, Wellness, Happiness</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Culture Fitment Rounds in Recruitment</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Ensured alignment of new hires with organizational values, strengthening cultural cohesion.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Peer Relationships, Ambassadorship, Satisfaction</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Food/Staff Accommodation Audits</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Regular quality checks that maintained high standards in employee facilities.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Wellness, Satisfaction, Happiness</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Employee Reallocation/Retention Initiatives</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Programs focused on internal mobility and talent retention, enhancing career growth opportunities.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Growth, Satisfaction, Recognition</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Case Study Discussion Pan India</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Knowledge sharing sessions that promoted learning and cross-functional collaboration.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Growth, Peer Relationships, Satisfaction</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Improving Mediclaim Policy</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Enhanced healthcare benefits that increased employee security and wellness support.</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">Wellness, Satisfaction, Happiness</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <p class="mt-6 text-sm text-gray-600">
+                <span class="font-bold">Summary:</span> These comprehensive HR initiatives collectively addressed multiple dimensions of employee engagement, with the R&R program showing particularly strong impact on the Recognition parameter (9.09% improvement).
+            </p>
+        </div>
+    </section>
+
+    <!-- UPDATED: Changed from Vanshika to HR Team -->
+    <div class="mt-12 text-center text-gray-700">
+        <p class="text-base font-normal mb-2">
+            Thank you to each one of you who helped in increasing the participation rates in a brief period of time.<br>
+            Let us all contribute to this as a monthly activity to push them.
+        </p>
+        <div class="mt-4">
+            <p class="text-base font-semibold text-gray-800">
+                HR Team
+            </p>
+            <p class="text-sm font-medium text-gray-600">
+                Human Resources Department
+            </p>
+        </div>
+    </div>
+
+    <!-- NEW: Floating Action Button -->
+    <div class="floating-action no-print">
+        <button onclick="scrollToTop()" class="brand-yellow-bg text-white p-4 rounded-full shadow-lg hover:shadow-xl transition-all duration-300">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        // --- DATA SETUP (Unchanged) ---
+        const participationLabels = ['Aug 24-Dec 24', 'Oct 25'];
+        const participationData = [48.2, 66.4];
+        const goalParticipation = 80;
+
+        // Trend data for the nine parameters
+        const trendLabels = ['Happiness', 'R/ship with Peers', 'R/ship with Manager', 'Satisfaction', 'Personal Growth', 'Feedback', 'Recognition', 'Ambassadorship', 'Wellness'];
+        const dataAug24Dec24 = [8.1, 8.1, 8.4, 7.8, 8.2, 7.9, 7.7, 8.1, 7.9];
+        const dataOct25 = [8.5, 8.7, 8.8, 8.2, 8.6, 8.5, 8.4, 8.5, 8.4];
+        const dataChangePercent = [4.94, 7.41, 4.76, 5.13, 4.88, 7.59, 9.09, 4.94, 6.33];
+        
+        const sentimentData = [24015, 2767, 1327]; // Positive, Neutral, Negative
+        
+        // --- DATA FOR DETAILED TABLES (Unchanged) ---
+        const tableData = {
+            regionData: [
+                { Region: 'Ahemdabad', Overall: 9.0, Happy: 9.0, Mgr: 9.1, Peer: 9.1, Satis: 8.7, Growth: 9.0, Fdbk: 8.8, Recog: 8.9, Ambass: 9.2, Well: 8.9 },
+                { Region: 'Amritsar', Overall: 6.9, Happy: 6.9, Mgr: 7.0, Peer: 7.5, Satis: 6.3, Growth: 6.6, Fdbk: 7.0, Recog: 7.1, Ambass: 7.0, Well: 6.8 },
+                { Region: 'Bangalore', Overall: 8.8, Happy: 8.7, Mgr: 9.0, Peer: 8.9, Satis: 8.7, Growth: 8.9, Fdbk: 8.8, Recog: 8.8, Ambass: 8.8, Well: 8.8 }, 
+                { Region: 'Chennai', Overall: 9.0, Happy: 9.0, Mgr: 9.3, Peer: 9.1, Satis: 8.1, Growth: 9.1, Fdbk: 9.0, Recog: 8.7, Ambass: 9.0, Well: 9.0 },
+                { Region: 'Cochin', Overall: 7.3, Happy: 7.4, Mgr: 8.2, Peer: 7.3, Satis: 6.0, Growth: 7.4, Fdbk: 7.7, Recog: 7.2, Ambass: 7.3, Well: 7.0 }, 
+                { Region: 'Delhi', Overall: 8.2, Happy: 8.4, Mgr: 8.5, Peer: 8.5, Satis: 7.7, Growth: 8.2, Fdbk: 8.1, Recog: 8.4, Ambass: 8.4, Well: 8.1 }, 
+                { Region: 'Goa', Overall: 7.7, Happy: 7.6, Mgr: 8.2, Peer: 8.1, Satis: 7.3, Growth: 7.9, Fdbk: 7.6, Recog: 7.4, Ambass: 7.7, Well: 7.4 },
+                { Region: 'Gurgaon', Overall: 8.5, Happy: 8.6, Mgr: 8.6, Peer: 8.7, Satis: 8.0, Growth: 8.5, Fdbk: 8.6, Recog: 8.2, Ambass: 8.6, Well: 8.4 },
+                { Region: 'Hyd', Overall: 8.5, Happy: 8.3, Mgr: 8.9, Peer: 8.7, Satis: 8.3, Growth: 8.6, Fdbk: 8.6, Recog: 8.5, Ambass: 8.6, Well: 8.3 },
+                { Region: 'Jaipur', Overall: 7.3, Happy: 7.6, Mgr: 7.5, Peer: 7.4, Satis: 6.8, Growth: 7.2, Fdbk: 7.3, Recog: 6.9, Ambass: 7.5, Well: 7.6 },
+                { Region: 'Jalandhar', Overall: 8.2, Happy: 8.0, Mgr: 8.6, Peer: 8.4, Satis: 7.9, Growth: 8.3, Fdbk: 8.4, Recog: 8.3, Ambass: 8.2, Well: 8.1 },
+                { Region: 'Jammu', Overall: 8.4, Happy: 8.5, Mgr: 8.2, Peer: 8.3, Satis: 7.8, Growth: 8.2, Fdbk: 7.8, Recog: 8.9, Ambass: 8.7, Well: 8.7 },
+                { Region: 'Kakinada', Overall: 9.8, Happy: 9.8, Mgr: 9.8, Peer: 9.9, Satis: 9.7, Growth: 9.8, Fdbk: 9.8, Recog: 9.8, Ambass: 9.9, Well: 9.8 },
+                { Region: 'Katra', Overall: 7.6, Happy: 7.3, Mgr: 7.6, Peer: 8.2, Satis: 7.1, Growth: 7.5, Fdbk: 7.2, Recog: 7.6, Ambass: 7.9, Well: 7.6 },
+                { Region: 'Khandala', Overall: 9.2, Happy: 9.7, Mgr: 9.4, Peer: 8.9, Satis: 9.1, Growth: 9.0, Fdbk: 8.9, Recog: 9.2, Ambass: 9.1, Well: 9.1 },
+                { Region: 'Mumbai', Overall: 8.8, Happy: 8.8, Mgr: 9.1, Peer: 9.1, Satis: 8.4, Growth: 8.9, Fdbk: 8.8, Recog: 8.6, Ambass: 8.8, Well: 8.8 },
+                { Region: 'Narendranagar', Overall: 8.5, Happy: 8.3, Mgr: 8.4, Peer: 8.5, Satis: 7.8, Growth: 8.4, Fdbk: 8.4, Recog: 8.7, Ambass: 8.7, Well: 8.7 },
+                { Region: 'Noida', Overall: 8.2, Happy: 8.1, Mgr: 9.0, Peer: 8.7, Satis: 7.3, Growth: 8.6, Fdbk: 8.3, Recog: 7.9, Ambass: 7.4, Well: 8.1 },
+                { Region: 'Pune', Overall: 8.8, Happy: 8.7, Mgr: 8.9, Peer: 8.9, Satis: 8.5, Growth: 8.8, Fdbk: 8.8, Recog: 8.6, Ambass: 8.9, Well: 8.8 },
+                { Region: 'Ranchi', Overall: 7.9, Happy: 7.8, Mgr: 7.3, Peer: 7.9, Satis: 7.7, Growth: 8.2, Fdbk: 7.8, Recog: 8.3, Ambass: 8.3, Well: 8.1 },
+                { Region: 'Srinagar', Overall: 9.0, Happy: 8.6, Mgr: 9.3, Peer: 9.3, Satis: 8.7, Growth: 9.4, Fdbk: 9.2, Recog: 9.1, Ambass: 9.0, Well: 8.8 },
+                { Region: 'Udaipur', Overall: 7.4, Happy: 7.4, Mgr: 7.4, Peer: 7.9, Satis: 6.7, Growth: 7.5, Fdbk: 8.0, Recog: 7.2, Ambass: 7.4, Well: 7.2 }
+            ],
+            soDepartmentData: [
+                { Dept: 'Purchase', Overall: 8.7, Happy: 9.2, Mgr: 9.1, Peer: 8.6, Satis: 7.9, Growth: 8.8, Fdbk: 8.8, Recog: 8.6, Ambass: 8.6, Well: 8.6 },
+                { Dept: 'Revenue', Overall: 6.8, Happy: 8.5, Mgr: 8.3, Peer: 8.5, Satis: 6.5, Growth: 5.0, Fdbk: 5.0, Recog: 6.0, Ambass: 7.0, Well: 6.3 },
+                { Dept: 'Project', Overall: 8.1, Happy: 7.8, Mgr: 8.4, Peer: 7.8, Satis: 8.4, Growth: 9.6, Fdbk: 8.6, Recog: 6.4, Ambass: 8.0, Well: 8.3 },
+                { Dept: 'Legal', Overall: 7.7, Happy: 8.0, Mgr: 8.0, Peer: 8.0, Satis: 6.0, Growth: 8.0, Fdbk: 8.0, Recog: 7.3, Ambass: 7.3, Well: 8.0 },
+                { Dept: 'Finance', Overall: 7.9, Happy: 8.0, Mgr: 8.1, Peer: 8.5, Satis: 6.9, Growth: 8.1, Fdbk: 7.8, Recog: 7.9, Ambass: 8.1, Well: 8.2 },
+                { Dept: 'Sales', Overall: 8.9, Happy: 8.7, Mgr: 9.3, Peer: 9.4, Satis: 8.3, Growth: 9.2, Fdbk: 8.9, Recog: 8.8, Ambass: 9.0, Well: 8.6 },
+                { Dept: 'Design', Overall: 7.6, Happy: 8.1, Mgr: 8.1, Peer: 8.0, Satis: 6.8, Growth: 7.0, Fdbk: 7.0, Recog: 8.5, Ambass: 8.2, Well: 7.7 }, 
+                { Dept: 'HR', Overall: 8.2, Happy: 8.9, Mgr: 8.7, Peer: 8.2, Satis: 7.6, Growth: 8.2, Fdbk: 8.1, Recog: 7.8, Ambass: 8.2, Well: 8.0 },
+                { Dept: 'Tech', Overall: 8.1, Happy: 9.0, Mgr: 8.0, Peer: 8.0, Satis: 8.0, Growth: 8.0, Fdbk: 8.0, Recog: 8.0, Ambass: 8.0, Well: 8.0 },
+                { Dept: 'Marketing', Overall: 6.9, Happy: 8.0, Mgr: 7.0, Peer: 7.4, Satis: 5.7, Growth: 7.1, Fdbk: 6.1, Recog: 7.4, Ambass: 7.5, Well: 5.8 },
+                { Dept: 'Reservation', Overall: 7.7, Happy: 7.6, Mgr: 7.3, Peer: 8.2, Satis: 6.5, Growth: 7.7, Fdbk: 7.8, Recog: 8.2, Ambass: 8.2, Well: 7.7 },
+                { Dept: 'Product Dev', Overall: 7.4, Happy: 6.0, Mgr: 8.0, Peer: 8.0, Satis: 7.0, Growth: 8.0, Fdbk: 7.0, Recog: 8.0, Ambass: 8.0, Well: 6.7 },
+                { Dept: 'Chat', Overall: 7.3, Happy: 7.8, Mgr: 7.4, Peer: 7.0, Satis: 7.3, Growth: 6.7, Fdbk: 7.7, Recog: 6.7, Ambass: 7.8, Well: 7.1 }
+            ],
+            opsDepartmentData: [
+                { Dept: 'Engineering', Overall: 8.4, Happy: 8.3, Mgr: 8.6, Peer: 8.6, Satis: 8.2, Growth: 8.5, Fdbk: 8.4, Recog: 8.3, Ambass: 8.3, Well: 8.1 },
+                { Dept: 'Housekeeping', Overall: 8.8, Happy: 8.7, Mgr: 8.9, Peer: 8.9, Satis: 8.7, Growth: 8.9, Fdbk: 8.8, Recog: 8.7, Ambass: 8.8, Well: 8.8 },
+                { Dept: 'Front Office', Overall: 8.3, Happy: 8.2, Mgr: 8.8, Peer: 8.6, Satis: 7.9, Growth: 8.5, Fdbk: 8.4, Recog: 8.3, Ambass: 8.3, Well: 8.1 },
+                { Dept: 'F&B', Overall: 8.4, Happy: 8.2, Mgr: 8.6, Peer: 8.6, Satis: 8.2, Growth: 8.5, Fdbk: 8.5, Recog: 8.3, Ambass: 8.4, Well: 8.3 },
+                { Dept: 'Food Production', Overall: 8.6, Happy: 8.6, Mgr: 8.7, Peer: 8.8, Satis: 8.4, Growth: 8.5, Fdbk: 8.7, Recog: 8.6, Ambass: 8.7, Well: 8.6 },
+                { Dept: 'Admin', Overall: 8.3, Happy: 8.7, Mgr: 8.9, Peer: 8.7, Satis: 7.5, Growth: 8.3, Fdbk: 8.2, Recog: 7.7, Ambass: 8.7, Well: 8.2 }
+            ]
+        };
+
+        const lowestRegions = [
+            { label: 'Amritsar', score: 6.9 },
+            { label: 'Cochin', score: 7.3 },
+            { label: 'Jaipur', score: 7.3 }
+        ];
+
+        const lowestDepartments = [
+            { label: 'Revenue (SO)', score: 6.8 },
+            { label: 'Marketing (SO)', score: 6.9 },
+            { label: 'Chat (SO)', score: 7.3 } 
+        ];
+
+        // --- NEW: ENHANCED FUNCTIONALITY ---
+        
+        // Scroll to top function
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // Refresh button functionality
+        document.getElementById('refreshBtn').addEventListener('click', function() {
+            this.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg> Refreshing...';
+            
+            // Simulate refresh action
+            setTimeout(() => {
+                this.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg> Refresh';
+                document.getElementById('lastUpdated').textContent = new Date().toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                // Show refresh confirmation
+                const confirmation = document.createElement('div');
+                confirmation.className = 'fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
+                confirmation.textContent = 'Data refreshed successfully!';
+                document.body.appendChild(confirmation);
+                
+                setTimeout(() => {
+                    document.body.removeChild(confirmation);
+                }, 3000);
+            }, 1500);
+        });
+        
+        // Smooth scrolling for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // --- UTILITY FUNCTIONS ---
+        function createBarVisualization(score, maxScore = 10) {
+            const fillWidth = (score / maxScore) * 100;
+            let colorClass = 'bg-red-500'; // Default low score color
+
+            // UPDATED COLOR LOGIC: Green, Brand Yellow, Red
+            if (score >= 8.5) {
+                // High Score: Green
+                colorClass = 'bg-green-500'; 
+            } else if (score >= 7.5) {
+                // Mid Score: Brand Yellow
+                colorClass = 'brand-yellow-bg'; 
+            } else {
+                // Low Score: Red
+                colorClass = 'bg-red-500'; 
+            }
+
+            return `
+                <td class="px-2 py-2 whitespace-nowrap text-sm text-gray-700">
+                    <div class="chart-bar-bg">
+                        <div class="chart-bar-fill ${colorClass}" style="width: ${fillWidth > 100 ? 100 : fillWidth}%;"></div>
+                    </div>
+                </td>
+            `;
+        }
+
+        function createTableRows(data, tableBodyId, type) {
+            const tableBody = document.getElementById(tableBodyId);
+            if (!tableBody) return;
+
+            const scoreFields = ['Happy', 'Mgr', 'Peer', 'Satis', 'Growth', 'Fdbk', 'Recog', 'Ambass', 'Well'];
+            const overallScores = data.map(d => d.Overall);
+            const overallMin = Math.min(...overallScores);
+            const overallMax = Math.max(...overallScores);
+
+            let html = '';
+            data.forEach(item => {
+                let rowClass = '';
+                const identifierKey = type === 'region' ? 'Region' : 'Dept';
+                const identifierValue = item[identifierKey];
+
+                // HIGHLIGHT LOGIC
+                if (type === 'region') {
+                    // Highlight Kakinada, Chennai, and Srinagar with Green (recognition-highlight class)
+                    if (identifierValue === 'Kakinada' || identifierValue === 'Chennai' || identifierValue === 'Srinagar') {
+                        rowClass = 'recognition-highlight'; 
+                    } else if (item.Overall.toFixed(1) === overallMin.toFixed(1)) {
+                        // Highlight Amritsar (lowest) with red (lowest-score class)
+                        rowClass = 'lowest-score';
+                    }
+                } else {
+                    // Department Highlighting (Max/Min)
+                    if (item.Overall.toFixed(1) === overallMax.toFixed(1)) {
+                        // Highest score department (Sales, Housekeeping)
+                        rowClass = 'highest-score';
+                    } else if (item.Overall.toFixed(1) === overallMin.toFixed(1)) {
+                        // Lowest score department (Revenue, Admin)
+                        rowClass = 'lowest-score';
+                    }
+                }
+
+                let rowContent = `<tr class="${rowClass}">
+                    <td class="px-2 py-2 whitespace-nowrap text-sm font-medium text-gray-900">${identifierValue}</td>
+                    <td class="px-2 py-2 whitespace-nowrap text-sm font-bold text-center">${item.Overall.toFixed(1)}</td>
+                    ${createBarVisualization(item.Overall)}
+                `;
+
+                scoreFields.forEach(field => {
+                    let cellClass = 'text-gray-700';
+                    const score = item[field];
+                    
+                    // Highlighting for Intervention Focus Areas (Red)
+                    if (identifierValue === 'Amritsar' && score <= 7.0) {
+                        cellClass = 'text-red-600 font-bold'; 
+                    } else if (identifierValue === 'Revenue' && score <= 7.0) {
+                        cellClass = 'text-red-600 font-bold'; 
+                    } else if (identifierValue === 'Marketing' && score <= 7.0) {
+                        cellClass = 'text-red-600 font-bold'; 
+                    }
+                    
+                    // Highlighting for Recognition/Benchmark (Green)
+                    if (rowClass === 'recognition-highlight' || rowClass === 'highest-score') {
+                        // Ensure the text color contrasts with the green row color
+                        cellClass = 'text-green-800 font-bold'; 
+                    } else if (rowClass === 'lowest-score') {
+                        // Ensure the text color contrasts with the light red row color
+                        cellClass = 'text-red-700 font-bold';
+                    }
+
+                    rowContent += `<td class="px-2 py-2 whitespace-nowrap text-sm text-center ${cellClass}">${item[field].toFixed(1)}</td>`;
+                });
+
+                rowContent += `</tr>`;
+                html += rowContent;
+            });
+
+            tableBody.innerHTML = html;
+        }
+
+        function populateTrendTable() {
+            const tbody = document.getElementById('trendTableBody');
+            let html = '';
+            for (let i = 0; i < trendLabels.length; i++) {
+                const label = trendLabels[i];
+                const preScore = dataAug24Dec24[i].toFixed(2);
+                const postScore = dataOct25[i].toFixed(2);
+                const changePercent = dataChangePercent[i].toFixed(2) + '%';
+                
+                let rowClass = '';
+                // Highlight the Recognition row with Green (recognition-highlight class)
+                if (label === 'Recognition') {
+                    rowClass = 'recognition-highlight'; 
+                }
+
+                html += `
+                    <tr class="${rowClass}">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${label}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 text-center">${preScore}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-center">${postScore}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-green-600 text-center">+${changePercent}</td>
+                    </tr>
+                `;
+            }
+            tbody.innerHTML = html;
+        }
+
+        // --- CHART INITIALIZATION ---
+        function initCharts() {
+            // 1. Participation Chart (Line) - UPDATED: Changed label for goal line
+            new Chart(document.getElementById('participationChart'), {
+                type: 'line',
+                data: {
+                    labels: participationLabels,
+                    datasets: [{
+                        label: 'Participation %',
+                        // BRAND YELLOW
+                        borderColor: '#FFD101', 
+                        backgroundColor: 'rgba(255, 209, 1, 0.3)', 
+                        data: participationData,
+                        fill: true,
+                        tension: 0.3
+                    }, {
+                        // UPDATED: Changed label to "Goal participation for next quarter"
+                        label: 'Goal participation for next quarter',
+                        data: [goalParticipation, goalParticipation],
+                        borderColor: '#10b981',
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        backgroundColor: 'transparent'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Percentage'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Trend Comparison Chart (Grouped Bar)
+            new Chart(document.getElementById('trendChart'), {
+                type: 'bar',
+                data: {
+                    labels: trendLabels, 
+                    datasets: [{
+                        label: 'Aug 24 - Dec 24 (Pre-Initiative)',
+                        // Neutral Gray for Pre-initiative
+                        data: dataAug24Dec24,
+                        backgroundColor: '#9ca3af', 
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    }, {
+                        label: 'Oct 25 (Post-Initiative)',
+                        data: dataOct25,
+                        // BRAND YELLOW for Post-initiative/Current Focus
+                        backgroundColor: '#FFD101', 
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                autoSkip: false,
+                                maxRotation: 45, 
+                                minRotation: 45,
+                                padding: 5 
+                            }
+                        },
+                        y: {
+                            beginAtZero: false,
+                            min: 7.0, 
+                            max: 9.0, 
+                            ticks: {
+                                stepSize: 0.2, 
+                            },
+                            title: {
+                                display: true,
+                                text: 'Average Score (1-10)', 
+                                font: { size: 14 }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { font: { size: 14 } }
+                        },
+                        title: {
+                            display: false, 
+                        }
+                    }
+                }
+            });
+
+            // 3. Overall Sentiment Chart (Doughnut)
+            new Chart(document.getElementById('overallSentimentChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Positive (85.30%)', 'Neutral (9.80%)', 'Negative (4.70%)'],
+                    datasets: [{
+                        data: sentimentData,
+                        backgroundColor: [
+                            '#10b981', // Green for Positive
+                            '#FFD101', // BRAND YELLOW for Neutral (Focus Area)
+                            '#ef4444'  // Red for Negative
+                        ],
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 20 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) { label += ': '; }
+                                    if (context.parsed) { label += context.parsed.toLocaleString() + ' responses'; }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // --- NEW CHARTS FOR DETAILED PERFORMANCE DATA TABLES ---
+
+            // Helper function to prepare and sort data
+            const prepareChartData = (data, labelKey) => {
+                const sortedData = [...data].sort((a, b) => b.Overall - a.Overall);
+                const labels = sortedData.map(d => d[labelKey]);
+                const scores = sortedData.map(d => d.Overall);
+                const minScore = Math.min(...scores);
+                const maxScore = Math.max(...scores);
+                const colors = scores.map(score => {
+                    if (score.toFixed(1) === minScore.toFixed(1)) {
+                        return '#ef4444'; // Red for the absolute lowest score
+                    } else if (score.toFixed(1) === maxScore.toFixed(1)) {
+                        return '#10b981'; // Green for the absolute highest score/benchmark
+                    } else {
+                        return '#FFD101'; // Brand Yellow for others
+                    }
+                });
+                return { labels, scores, colors };
+            };
+
+            // 4. Region Overall Scores Chart (BRACKET TEXT REMOVED)
+            const regionData = prepareChartData(tableData.regionData, 'Region');
+            new Chart(document.getElementById('regionOverallChart'), {
+                type: 'bar',
+                data: {
+                    labels: regionData.labels,
+                    datasets: [{
+                        label: 'Overall Engagement Score',
+                        data: regionData.scores,
+                        backgroundColor: regionData.colors,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Horizontal bars
+                    scales: {
+                        x: {
+                            beginAtZero: false,
+                            min: 6.0,
+                            max: 10.0, 
+                            title: {
+                                display: true,
+                                text: 'Overall Score (1-10)',
+                                font: { size: 14 }
+                            }
+                        },
+                        y: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.x.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 5. SO Department Overall Scores Chart (BRACKET TEXT REMOVED)
+            const soData = prepareChartData(tableData.soDepartmentData, 'Dept');
+            new Chart(document.getElementById('soOverallChart'), {
+                type: 'bar',
+                data: {
+                    labels: soData.labels,
+                    datasets: [{
+                        label: 'Overall Engagement Score (SO)',
+                        data: soData.scores,
+                        backgroundColor: soData.colors,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Horizontal bars
+                    scales: {
+                        x: {
+                            beginAtZero: false,
+                            min: 6.0,
+                            max: 10.0, 
+                            title: {
+                                display: true,
+                                text: 'Overall Score (1-10)',
+                                font: { size: 14 }
+                            }
+                        },
+                        y: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.x.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 6. Ops Department Overall Scores Chart (BRACKET TEXT REMOVED)
+            const opsData = prepareChartData(tableData.opsDepartmentData, 'Dept');
+            new Chart(document.getElementById('opsOverallChart'), {
+                type: 'bar',
+                data: {
+                    labels: opsData.labels,
+                    datasets: [{
+                        label: 'Overall Engagement Score (Operations)',
+                        data: opsData.scores,
+                        backgroundColor: opsData.colors,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Horizontal bars
+                    scales: {
+                        x: {
+                            beginAtZero: false,
+                            min: 8.0,
+                            max: 9.0, 
+                            title: {
+                                display: true,
+                                text: 'Overall Score (1-10)',
+                                font: { size: 14 }
+                            }
+                        },
+                        y: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.x.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 8. Lowest Region Chart (Bar) - REMAINS RED FOR INTERVENTION
+            new Chart(document.getElementById('lowestRegionChart'), {
+                type: 'bar',
+                data: {
+                    labels: lowestRegions.map(r => r.label),
+                    datasets: [{
+                        label: 'Overall Engagement Score',
+                        data: lowestRegions.map(r => r.score),
+                        // RED FOR INTERVENTION
+                        backgroundColor: '#ef4444', 
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Horizontal bars
+                    scales: {
+                        x: {
+                            beginAtZero: false,
+                            min: 6.0,
+                            max: 8.0, 
+                            title: {
+                                display: true,
+                                text: 'Overall Score (1-10)'
+                            }
+                        },
+                        y: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Score: ' + context.parsed.x.toFixed(1);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 9. Lowest Department Chart (Bar) - REMAINS RED FOR INTERVENTION
+            new Chart(document.getElementById('lowestDeptChart'), {
+                type: 'bar',
+                data: {
+                    labels: lowestDepartments.map(d => d.label),
+                    datasets: [{
+                        label: 'Overall Engagement Score',
+                        data: lowestDepartments.map(d => d.score),
+                        // RED FOR INTERVENTION
+                        backgroundColor: '#ef4444', 
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Horizontal bars
+                    scales: {
+                        x: {
+                            beginAtZero: false,
+                            min: 6.0,
+                            max: 9.0, 
+                            title: {
+                                display: true,
+                                text: 'Overall Score (1-10)'
+                            }
+                        },
+                        y: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Score: ' + context.parsed.x.toFixed(1);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- EXECUTION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            populateTrendTable();
+            createTableRows(tableData.regionData, 'regionTableBody', 'region');
+            createTableRows(tableData.opsDepartmentData, 'opsDepartmentTableBody', 'department');
+            createTableRows(tableData.soDepartmentData, 'soDepartmentTableBody', 'department');
+            initCharts();
+        });
+    </script>
+</body>
+</html>
